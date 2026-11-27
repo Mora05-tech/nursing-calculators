@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبات التمريض | Nursing Calculators</title>
+<style>
+:root{--g:#0f766e;--bg:#f4f7f6;--c:#fff;--t:#16302d;--m:#5b6f6c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--t);line-height:1.5}
+header{background:var(--g);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+h1{font-size:18px;margin:0}
+button.lang{background:#fff;color:var(--g);border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px}
+.warn{background:#fff4d6;border:1px solid #e8c766;margin:12px;padding:10px 12px;border-radius:10px;font-size:14px}
+main{padding:0 12px 24px;display:grid;gap:12px;max-width:640px;margin:auto}
+section{background:var(--c);border-radius:14px;padding:14px;box-shadow:0 1px 3px #0001}
+h2{font-size:17px;margin:0 0 4px;color:var(--g)}
+.f{font-size:13px;color:var(--m);direction:ltr;text-align:start;margin:0 0 8px}
+label{display:block;font-size:14px;margin:8px 0 2px}
+input,select{width:100%;padding:10px;font-size:16px;border:1px solid #c5d3d0;border-radius:8px;background:#fff}
+.res{margin-top:10px;padding:10px;background:#e6f4f1;border-radius:8px;font-weight:700;font-size:16px;min-height:20px}
+.res.err{background:#fde8e8;color:#9b1c1c}
+.src{font-size:12px;color:var(--m);margin-top:6px}
+.src a{color:var(--g)}
+footer{text-align:center;color:var(--m);font-size:12px;padding:16px}
+</style>
+</head>
+<body>
+<header><h1 data-i="title"></h1><button class="lang" id="lb">English</button></header>
+<div class="warn" data-i="warn"></div>
+<main id="app"></main>
+<footer data-i="foot"></footer>
+<script src="src/nursing-calc.js"></script>
+<script>
+const S={
+ar:{title:"حاسبات التمريض",warn:"للدراسة والمراجعة فقط. مش بديل لأوامر الطبيب أو بروتوكول المستشفى أو التحقق المزدوج. راجع دايمًا مع المصدر الرسمي قبل أي قرار علاجي.",foot:"مشروع مفتوح المصدر (MIT)",
+ res:"النتيجة",err:"قيمة غير صحيحة",src:"المصدر",
+ under:"نقص وزن",healthy:"وزن صحي",over:"وزن زائد",obesity:"سمنة"},
+en:{title:"Nursing Calculators",warn:"For study and review only. Not a substitute for a prescriber's order, hospital protocol or independent double-check. Always confirm with the official source before any treatment decision.",foot:"Open source (MIT)",
+ res:"Result",err:"Invalid value",src:"Source",
+ under:"Underweight",healthy:"Healthy weight",over:"Overweight",obesity:"Obesity"}};
+const L=(a,e)=>({ar:a,en:e});
+const eyeO=[[4,L("يفتح عينه تلقائيًا","Spontaneous")],[3,L("للصوت","To sound")],[2,L("للضغط","To pressure")],[1,L("لا يفتح","None")]];
+const verO=[[5,L("متوجه","Orientated")],[4,L("مرتبك","Confused")],[3,L("كلمات","Words")],[2,L("أصوات","Sounds")],[1,L("لا يتكلم","None")]];
+const motO=[[6,L("ينفذ الأوامر","Obeys commands")],[5,L("يحدد مكان الألم","Localising")],[4,L("انثناء طبيعي","Normal flexion")],[3,L("انثناء غير طبيعي","Abnormal flexion")],[2,L("بسط","Extension")],[1,L("لا حركة","None")]];
+const C=NursingCalc;
+const calcs=[
+{id:"bmi",t:L("مؤشر كتلة الجسم (BMI)","Body Mass Index (BMI)"),f:"BMI = kg / m²",
+ in:[["w",L("الوزن (كجم)","Weight (kg)")],["h",L("الطول (سم)","Height (cm)")]],
+ run:(v,s)=>{const r=C.bmi(v.w,v.h);return r.value.toFixed(1)+" - "+s[{underweight:"under",healthy:"healthy",overweight:"over",obesity:"obesity"}[r.category]]},
+ src:["CDC Adult BMI Categories","https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html"]},
+{id:"drip",t:L("معدل نقط المحلول (نقطة/دقيقة)","IV drip rate (gtt/min)"),f:"gtt/min = mL × gtt/mL ÷ min",
+ in:[["v",L("الحجم (مل)","Volume (mL)")],["d",L("معامل النقط (نقطة/مل) مثل 10 أو 15 أو 20 أو 60","Drop factor (gtt/mL), e.g. 10, 15, 20, 60")],["m",L("الزمن (دقيقة)","Time (min)")]],
+ run:v=>C.dripRate(v.v,v.d,v.m).toFixed(1)+" gtt/min",
+ src:["StatPearls: IV Infusion Calculations","https://www.ncbi.nlm.nih.gov/books/NBK430836/"]},
+{id:"pump",t:L("معدل المضخة (مل/ساعة)","Pump rate (mL/h)"),f:"mL/h = mL ÷ hours",
+ in:[["v",L("الحجم (مل)","Volume (mL)")],["h",L("الزمن (ساعة)","Time (hours)")]],
+ run:v=>C.pumpRate(v.v,v.h).toFixed(1)+" mL/h",
+ src:["BD: Calculating Flow Rates","https://www.bd.com/content/dam/bd-assets/na/medication-management-solutions/documents/tip-sheet/Calculating-Flow-Rates.pdf"]},
+{id:"dose",t:L("الجرعة حسب الوزن (مجم)","Weight-based dose (mg)"),f:"dose mg = mg/kg × kg",
+ in:[["a",L("الجرعة المطلوبة (مجم/كجم)","Ordered dose (mg/kg)")],["w",L("الوزن (كجم)","Weight (kg)")]],
+ run:v=>C.weightBasedDose(v.a,v.w).toFixed(2)+" mg",
+ src:["Nursing Skills, Ch.5 Math Calculations (NCBI Bookshelf)","https://www.ncbi.nlm.nih.gov/books/NBK593207/"]},
+{id:"vol",t:L("الحجم المطلوب إعطاؤه (مل)","Volume to give (mL)"),f:"mL = desired ÷ have × volume on hand",
+ in:[["d",L("الجرعة المطلوبة (مجم)","Desired dose (mg)")],["h",L("المتاح (مجم)","Available (mg)")],["q",L("في حجم (مل)","In volume (mL)")]],
+ run:v=>C.volumeToGive(v.d,v.h,v.q).toFixed(2)+" mL",
+ src:["StatPearls: Dose Calculation, Desired Over Have","https://www.ncbi.nlm.nih.gov/books/NBK493162/"]},
+{id:"map",t:L("متوسط الضغط الشرياني (MAP)","Mean arterial pressure (MAP)"),f:"MAP = (SBP + 2 × DBP) ÷ 3",
+ in:[["s",L("الانقباضي (SBP)","Systolic (SBP)")],["d",L("الانبساطي (DBP)","Diastolic (DBP)")]],
+ run:v=>C.map(v.s,v.d).toFixed(0)+" mmHg",
+ src:["GlobalRPh: MAP","https://globalrph.com/medcalcs/mean-arterial-pressure-map/"]},
+{id:"bsa",t:L("مساحة سطح الجسم (BSA - موستلر)","Body surface area (Mosteller)"),f:"BSA m² = √(cm × kg ÷ 3600)",
+ in:[["h",L("الطول (سم)","Height (cm)")],["w",L("الوزن (كجم)","Weight (kg)")]],
+ run:v=>C.bsaMosteller(v.h,v.w).toFixed(2)+" m²",
+ src:["Mosteller RD. N Engl J Med 1987;317:1098 (via StatPearls: Body Surface Area)","https://www.ncbi.nlm.nih.gov/books/NBK559005/"]},
+{id:"gcs",t:L("مقياس غلاسكو للغيبوبة (GCS)","Glasgow Coma Scale (GCS)"),f:"GCS = E (1-4) + V (1-5) + M (1-6) = 3-15",
+ sel:[["e",L("العين (E)","Eye (E)"),eyeO],["vb",L("الكلام (V)","Verbal (V)"),verO],["mo",L("الحركة (M)","Motor (M)"),motO]],
+ run:v=>{const r=C.gcs(+v.e,+v.vb,+v.mo);return r.total+" / 15  ("+r.notation+")"},
+ src:["Glasgow Coma Scale (official)","https://www.glasgowcomascale.org/what-is-gcs/"]},
+{id:"mass",t:L("تحويل الوزن (جم / مجم / مكجم)","Mass units (g / mg / mcg)"),f:"1 g = 1000 mg = 1,000,000 mcg",
+ in:[["x",L("القيمة","Value")]],sel:[["a",L("من","From"),[["g",{ar:"g",en:"g"}],["mg",{ar:"mg",en:"mg"}],["mcg",{ar:"mcg",en:"mcg"}]]],["b",L("إلى","To"),[["mg",{ar:"mg",en:"mg"}],["g",{ar:"g",en:"g"}],["mcg",{ar:"mcg",en:"mcg"}]]]],
+ run:v=>C.convertMass(v.x,v.a,v.b)+" "+v.b,
+ src:["SI prefixes (BIPM)","https://www.bipm.org/en/measurement-units/si-prefixes"]},
+{id:"kg",t:L("كجم ↔ رطل","kg ↔ lb"),f:"1 lb = 0.45359237 kg",
+ in:[["x",L("القيمة","Value")]],
+ run:v=>v.x+" kg = "+C.kgToLb(v.x).toFixed(2)+" lb  |  "+v.x+" lb = "+C.lbToKg(v.x).toFixed(2)+" kg",
+ src:["NIST: Unit conversion","https://www.nist.gov/pml/owm/metric-si/unit-conversion"]},
+{id:"temp",t:L("حرارة °م ↔ °ف","Temperature °C ↔ °F"),f:"°F = °C × 9/5 + 32",
+ in:[["x",L("القيمة","Value")]],
+ run:v=>v.x+" °C = "+C.celsiusToFahrenheit(v.x).toFixed(1)+" °F  |  "+v.x+" °F = "+C.fahrenheitToCelsius(v.x).toFixed(1)+" °C",
+ src:["NIST: Unit conversion","https://www.nist.gov/pml/owm/metric-si/unit-conversion"]}
+];
+let lang=localStorage.getItem("nc-lang")||"ar";
+function render(){
+ const s=S[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ document.getElementById("lb").textContent=lang==="ar"?"English":"عربي";
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=s[e.dataset.i]);
+ document.title=s.title;
+ const app=document.getElementById("app");app.innerHTML="";
+ calcs.forEach(c=>{
+  const sec=document.createElement("section");
+  let h="<h2>"+c.t[lang]+"</h2><p class='f'>"+c.f+"</p>";
+  (c.in||[]).forEach(i=>h+="<label>"+i[1][lang]+"</label><input inputmode='decimal' data-k='"+i[0]+"'>");
+  (c.sel||[]).forEach(i=>h+="<label>"+i[1][lang]+"</label><select data-k='"+i[0]+"'>"+i[2].map(o=>"<option value='"+o[0]+"'>"+(o[0]+" - "+o[1][lang])+"</option>").join("")+"</select>");
+  h+="<div class='res' dir='auto' aria-live='polite'></div><div class='src'>"+s.src+": <a href='"+c.src[1]+"' target='_blank' rel='noopener'>"+c.src[0]+"</a></div>";
+  sec.innerHTML=h;app.appendChild(sec);
+  const res=sec.querySelector(".res");
+  const upd=()=>{const v={};let empty=false;
+   sec.querySelectorAll("[data-k]").forEach(e=>{v[e.dataset.k]=e.tagName==="SELECT"?e.value:parseFloat(e.value.replace(",","."));if(e.tagName!=="SELECT"&&isNaN(v[e.dataset.k]))empty=true});
+   res.className="res";if(empty){res.textContent="";return}
+   try{res.textContent=c.run(v,s)}catch(x){res.className="res err";res.textContent=s.err}};
+  sec.addEventListener("input",upd);
+ });
+}
+document.getElementById("lb").onclick=()=>{lang=lang==="ar"?"en":"ar";localStorage.setItem("nc-lang",lang);render()};
+render();
+</script>
+</body>
+</html>
